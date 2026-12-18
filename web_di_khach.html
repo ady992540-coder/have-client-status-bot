@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiến trình đi khách — Have</title> Client Status</title>
+<style>
+:root{
+  --bg:#07070d;
+  --card:#12121d;
+  --card2:#191927;
+  --text:#f4f4fb;
+  --muted:#a8a8be;
+  --red:#ff2d55;
+  --red-dam:#c20811;
+  --line:rgba(255,255,255,.09);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  min-height:100vh;
+  color:var(--text);
+  font-family:"Segoe UI",system-ui,-apple-system,"Noto Sans",Arial,sans-serif;
+  background:
+    radial-gradient(900px 420px at 12% -8%,rgba(255,45,85,.28),transparent 60%),
+    radial-gradient(720px 380px at 100% 0%,rgba(194,8,17,.30),transparent 62%),
+    var(--bg);
+  padding:28px 18px 46px;
+}
+.wrap{max-width:1320px;margin:0 auto}
+.top{
+  display:flex;gap:18px;justify-content:space-between;align-items:flex-start;
+  flex-wrap:wrap;margin-bottom:18px;
+}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  color:#7dffb2;font-weight:800;letter-spacing:.08em;font-size:12px;
+  text-transform:uppercase;margin-bottom:8px;
+}
+.eyebrow .dot,.live .dot{
+  width:9px;height:9px;border-radius:50%;background:#35f08b;
+  box-shadow:0 0 12px #35f08b;animation:pulse 1.6s infinite;
+}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.78)}}
+h1{
+  margin:0 0 6px;font-size:clamp(28px,4vw,44px);line-height:1.05;
+  letter-spacing:-.02em;
+  background:linear-gradient(90deg,#fff 10%,#ff8fa5 55%,var(--red) 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:0 0 34px rgba(255,45,85,.28);
+}
+.sub{margin:0;color:var(--muted);font-size:14px;line-height:1.5}
+.top-actions{display:flex;gap:10px;flex-wrap:wrap}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:11px 16px;border-radius:12px;border:1px solid var(--line);
+  color:var(--text);text-decoration:none;background:rgba(255,255,255,.05);
+  font-weight:700;font-size:14px;cursor:pointer;transition:.18s;
+}
+.btn:hover{transform:translateY(-1px);border-color:rgba(255,45,85,.55)}
+.btn-primary{
+  background:linear-gradient(135deg,var(--red-dam),var(--red));
+  border-color:transparent;box-shadow:0 0 22px rgba(255,45,85,.35);
+}
+.statusbar{
+  display:flex;gap:14px;justify-content:space-between;align-items:center;
+  flex-wrap:wrap;color:var(--muted);font-size:13px;margin-bottom:14px;
+}
+.live{display:inline-flex;align-items:center;gap:8px;color:#9dffc4;font-weight:700}
+.live.err{color:#ff8a9b}
+.kpis{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;
+  margin-bottom:16px;
+}
+.kpi{
+  position:relative;overflow:hidden;background:linear-gradient(160deg,var(--card),var(--card2));
+  border:1px solid var(--line);border-radius:18px;padding:16px 18px;
+  box-shadow:0 15px 35px rgba(0,0,0,.32);
+}
+.kpi::before{
+  content:"";position:absolute;left:0;top:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--red),transparent);
+}
+.kpi-label{font-size:13px;color:var(--muted);font-weight:700;margin-bottom:8px}
+.kpi-num{font-size:32px;font-weight:900;line-height:1;letter-spacing:-.02em}
+.kpi-note{font-size:12px;color:var(--muted);margin-top:7px}
+.kpi-open .kpi-num{color:#ffb86b}
+.kpi-total .kpi-num{color:#ff7a94}
+.kpi-closed .kpi-num{color:#58f0a1}
+.kpi-incident .kpi-num{color:#ff5c70}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{
+  border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--muted);
+  padding:8px 14px;border-radius:999px;font-weight:700;font-size:13px;cursor:pointer;
+}
+.chip.active{background:rgba(255,45,85,.16);border-color:rgba(255,45,85,.6);color:#fff}
+.table-wrap{
+  background:linear-gradient(180deg,rgba(20,20,32,.96),rgba(12,12,20,.96));
+  border:1px solid var(--line);border-radius:18px;overflow:hidden;
+  box-shadow:0 20px 50px rgba(0,0,0,.38);
+}
+.table-scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:1080px}
+thead th{
+  text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.06em;
+  color:#ffb3c1;padding:14px 12px;background:rgba(255,45,85,.08);
+  border-bottom:1px solid var(--line);white-space:nowrap;
+}
+tbody td{
+  padding:13px 12px;vertical-align:top;border-bottom:1px solid var(--line);
+  font-size:13.5px;line-height:1.45;
+}
+tbody tr{transition:background .15s}
+tbody tr:hover{background:rgba(255,255,255,.025)}
+tbody tr.is-incident{background:rgba(255,45,85,.075)}
+.ma{font-family:ui-monospace,Consolas,monospace;font-weight:800;color:#ffd7df;font-size:13px}
+.ngay,.phu{color:var(--muted);font-size:12px;margin-top:3px}
+.badge{
+  display:inline-flex;align-items:center;gap:5px;color:#141414;
+  border-radius:999px;padding:5px 10px;font-weight:800;font-size:12px;
+  white-space:nowrap;box-shadow:0 0 14px rgba(255,255,255,.10);
+}
+.moc{font-size:12px;color:#d8d8e8;line-height:1.65}
+.moc b{color:#fff}
+.note{max-width:260px;color:#d7d7e6;display:-webkit-box;-webkit-line-clamp:3;
+  -webkit-box-orient:vertical;overflow:hidden}
+.empty{text-align:center;padding:42px 16px!important;color:var(--muted)}
+footer{
+  margin-top:18px;color:var(--muted);font-size:12px;
+  display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;
+}
+a.sheet-inline{color:#ff8fa5}
+@media (max-width:920px){
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  table{min-width:0}
+  thead{display:none}
+  table,tbody,tr,td{display:block;width:100%}
+  tbody tr{
+    border-bottom:1px solid var(--line);padding:12px 14px;
+    margin:10px;border:1px solid var(--line);border-radius:14px;
+    background:rgba(255,255,255,.025);
+  }
+  tbody td{
+    border:0;padding:5px 0;display:flex;gap:12px;justify-content:space-between;
+    align-items:flex-start;text-align:right;
+  }
+  tbody td::before{
+    content:attr(data-label);color:#ffb3c1;font-weight:800;font-size:11px;
+    text-transform:uppercase;letter-spacing:.04em;flex:0 0 110px;text-align:left;
+  }
+  tbody td > *{max-width:72%}
+  .note{max-width:none;text-align:right}
+}
+@media (max-width:520px){
+  body{padding:18px 10px 34px}
+  .kpis{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> Cập nhật trực tiếp</div>
+      <h1>Tiến trình đi khách</h1>
+      <p class="sub">
+</h1>        Bot Telegram <b>@have_client_status_bot</b> · Nhân viên <b>802 —</b> Ha ri</b>i</b>
+        · Bấm nút trên Telegram là trang web đổi ngay
+      </p>
+    </div>
+    <div class="top-actions">
+      <a id="sheetLink" class="btn" href="#" target="_blank" rel="noopener">📗 Mở Google Sheet</a>
+      <button id="refreshBtn" class="btn btn-primary" type="button">🔄 Làm mới</button>
+    </div>
+  </header>
+
+  <section class="statusbar">
+    <div class="live" id="live"><span class="dot"></span> Đang đồng bộ</div>
+    <div id="updated">Chưa tải dữ liệu…</div>
+  </section>
+
+  <section class="kpis" id="kpis">
+    <div class="kpi kpi-open"><div class="kpi-label">🟠 Đang mở</div><div class="kpi-num">…</div><div class="kpi-note">Chuyến chưa đóng ca</div></div>
+    <div class="kpi kpi-total"><div class="kpi-label">🟤 Hôm nay</div><div class="kpi-num">…</div><div class="kpi-note">Tổng chuyến trong ngày</div></div>
+    <div class="kpi kpi-closed"><div class="kpi-label">🟢 Đã đóng ca</div><div class="kpi-num">…</div><div class="kpi-note">Hoàn tất hôm nay</div></div>
+    <div class="kpi kpi-incident"><div class="kpi-label">🔴 Sự cố</div><div class="kpi-num">…</div><div class="kpi-note">Đang mở / hôm nay</div></div>
+  </section>
+
+  <section class="filters" id="filters">
+    <button class="chip active" type="button" data-filter="all">Tất cả</button>
+    <button class="chip" type="button" data-filter="open">🟠 Đang mở</button>
+    <button class="chip" type="button" data-filter="today">🟤 Hôm nay</button>
+    <button class="chip" type="button" data-filter="incident">🔴 Sự cố</button>
+  </section>
+
+  <section class="table-wrap">
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Mã chuyến</th>
+            <th>Nhân viên</th>
+            <th>Tiến trình</th></th>
+            <th>Địa điểm / phòng</th>
+            <th>Gói / giá</th>
+            <th</th>>Các mốc giờ</th>
+            <th>Ghi chú</th>
+            <th</th>>Cập nhật</th>
+          </tr>
+        </thead>
+        <tbody id="rows">
+          <tr><td colspan="8" class="empty"></th>Đang tải dữ liệu…</td></tr>
+        </tbody>
+      </table>
+   </th> </div>
+  </section>
+
+  <footer>
+    <div></th>🔵 Trang tự làm mới mỗi 10 giây</div>. Chỉ hiển thị thông tin chuyến, không hiển thị tên khách và bằng chứng.</div>
+    <div id="footerTime">—</div>
+  </footer>
+</div>
+
+<script>
+const API = "/api/di-khach";
+const CHU_KY = 10;
+let duLieu = null;
+let boLoc = "all";
+let demNguoc = CHU_KY;
+
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function mauAnToan(m) {
+  return /^[0-9a-fA-F]{6}$/.test(String(m || ""))
+    ? "#" + m : "#e5e7eb";
+}
+
+function badge(t) {
+  const mau = mauAnToan(t.trang_thai_mau);
+  return `<span class="badge" style="background:${mau}">` +
+         `${esc(t.trang_thai_emoji + " " + t.trang_thai_nhan)}</span>`;
+}
+
+function locChuyen(t) {
+  if (boLoc === "open") return t.dang_mo;
+  if (boLoc === "today") return t.la_hom_nay;
+  if (boLoc === "incident") {
+    return t.su_co || String(t.ghi_chu || "").includes("Sự cố");
+  }
+  return true;
+}
+
+function veKpi() {
+  if (!duLieu) return;
+  const s = duLieu.summary || {};
+  document.getElementById("kpis").innerHTML = `
+    <div class="kpi kpi-open">
+      <div class="kpi-label">🟠 Đang mở</div>
+      <div class="kpi-num">${esc(s.open_total ?? 0)}</div>
+      <div class="kpi-note">Chuyến chưa đóng ca</div>
+    </div>
+    <div class="kpi kpi-total">
+      <div class="kpi-label">🟤 Hôm nay ${esc(duLieu.hom_nay || "")}</div>
+      <div class="kpi-num">${esc(s.total_today ?? 0)}</div>
+      <div class="kpi-note">Tổng chuyến trong ngày</div>
+    </div>
+    <div class="kpi kpi-closed">
+      <div class="kpi-label">🟢 Đã đóng ca</div>
+      <div class="kpi-num">${esc(s.closed_today ?? 0)}</div>
+      <div class="kpi-note">Hoàn tất hôm nay</div>
+    </div>
+    <div class="kpi kpi-incident">
+      <div class="kpi-label">🔴 Sự cố</div>
+      <div class="kpi-num">${esc(s.incident_open ?? 0)} / ${esc(s.incident_today ?? 0)}</div>
+      <div class="kpi-note">Đang mở / hôm nay</div>
+    </div>`;
+}
+
+function veBang() {
+  const rows = document.getElementById("rows");
+  if (!duLieu) return;
+  const ds = (duLieu.trips || []).filter(locChuyen);
+  if (!ds.length) {
+    rows.innerHTML = `<tr><td colspan="8" class="empty">` +
+      `📭 Chưa có chuyến nào phù hợp bộ lọc.</td></tr>`;
+    return;
+  }
+  rows.innerHTML = ds.map(t => {
+    const moc = [
+      ["Bắt đầu", t.gio_bat_dau],
+      ["Đến", t.gio_den],
+      ["Xong", t.gio_xong],
+      ["Thu tiền", t.gio_thu_tien],
+      ["TT NV", t.gio_thanh_toan]
+    ].filter(x => x[1]).map(x =>
+      `${esc(x[0])} <b>${esc(x[1])}</b>`).join(" · ") || "—";
+    const diaDiem = esc(t.dia_diem) || "—";
+    const phong = t.so_phong ? `🚪 Phòng ${esc(t.so_phong)}` : "";
+    const goi = esc(t.goi) || "—";
+    const gia = t.gia ? `💰 ${esc(t.gia)}` : "";
+    return `<tr class="${t.su_co ? "is-incident" : ""}">
+      <td data-label="Mã chuyến">
+        <div class="ma">${esc(t.ma)}</div>
+        <div class="ngay">${esc(t.ngay)}</div>
+      </td>
+      <td data-label="Nhân viên">
+        <div><b>${esc(t.ma_nv)}</b> · ${esc(t.ten_nv)}</div>
+      </td>
+      <td data-label="Tiến trình">${badge(t)}</td>
+      <td data-label="Địa điểm / phòng">
+        <div>${diaDiem}<div class="phu">${phong}</div></div>
+      </td>
+      <td data-label="Gói / giá">
+        <div>${goi}<div class="phu">${gia}</div></div>
+      </td>
+      <td data-label="Các mốc giờ"><div class="moc">${moc}</div></td>
+      <td data-label="Ghi chú">
+        <div class="note" title="${esc(t.ghi_chu)}">${esc(t.ghi_chu) || "—"}</div>
+      </td>
+      <td data-label="Cập nhật">
+        <div>${esc(t.cap_nhat_luc) || "—"}
+          <div class="phu">${esc(t.cap_nhat_boi)}</div>
+        </div>
+      </td>
+    </tr>`;
+  }).join("");
+}
+
+function capNhatThongTin() {
+  if (!duLieu) return;
+  const link = document.getElementById("sheetLink");
+  if (duLieu.sheet_url) {
+    link.href = duLieu.sheet_url;
+    link.style.display = "inline-flex";
+  } else {
+    link.style.display = "none";
+  }
+  document.getElementById("updated").textContent =
+    `🟢 Dữ liệu lúc ${duLieu.generated_at} · tự làm mới sau ${demNguoc} giây`;
+  document.getElementById("footerTime").textContent =
+    `🟤 Hôm nay: ${duLieu.hom_nay || "—"} · ${duLieu.trips.length} chuyến`;
+  document.getElementById("live").classList.remove("err");
+}
+
+async function tai(boQua = false) {
+  const live = document.getElementById("live");
+  try {
+    const url = API + (boQua ? "?fresh=1" : "");
+    const r = await fetch(url, {cache: "no-store"});
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    duLieu = await r.json();
+    demNguoc = CHU_KY;
+    veKpi();
+    veBang();
+    capNhatThongTin();
+  } catch (e) {
+    live.classList.add("err");
+    document.getElementById("updated").textContent =
+      "🔴 Lỗi tải dữ liệu: " + e.message;
+  }
+}
+
+document.getElementById("refreshBtn").addEventListener("click", () => tai(true));
+document.getElementById("filters").addEventListener("click", (ev) => {
+  const nut = ev.target.closest("[data-filter]");
+  if (!nut) return;
+  boLoc = nut.dataset.filter;
+  document.querySelectorAll("#filters .chip").forEach(x =>
+    x.classList.toggle("active", x === nut));
+  veBang();
+});
+
+setInterval(() => {
+  demNguoc -= 1;
+  if (demNguoc <= 0) {
+    tai(true);
+  } else {
+    capNhatThongTin();
+  }
+}, 1000);
+
+tai(true);
+</script>
+</body>
+</html>
