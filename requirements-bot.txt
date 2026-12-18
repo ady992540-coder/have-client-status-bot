@@ -1,0 +1,5 @@
+# Chỉ những gói bot cần dùng — nhẹ hơn requirements.txt rất nhiều.
+requests==2.34.2
+google-auth==2.63.4
+google-api-python-client==2.204.0
+tzdata==2026.6
